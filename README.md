@@ -154,7 +154,7 @@ The plugin also exposes its actions in herdr's command palette: **Beads: toggle 
   - With an older bd or the journal off, the board loads on open, after its own changes, and on `r`, as before.
 - **Blocked beads**: a bead blocked by another bead, directly or through its parent, shows a red ⛔ before its title, and the detail pane lists what blocks it. It stays in its status column. This comes from `bd blocked` (loaded in the background) and, with live updates on, from the journal.
 - **Scope**: `S` toggles between the window's repo `.beads` and `bd --global`. Global requires a bd shared-server database (`BEADS_DOLT_SHARED_SERVER=1`); without one the board says so and stays on repo scope.
-- **Theme**: a fixed Catppuccin-Macchiato accent palette on a transparent background, so it blends with any terminal theme.
+- **Theme**: Catppuccin Macchiato by default, on a transparent background. For a light terminal, choose `solarized-light`: write the name to a `theme` file in the plugin config directory (`herdr plugin list` shows it, for example `~/.config/herdr/plugins/config/herdr-beads/theme`), or set `HERDR_BEADS_THEME`. The board reads it at start; an unknown name falls back to Macchiato and says so in the status line. Names: `macchiato`, `solarized-light`.
 
 ## Verify without herdr
 
