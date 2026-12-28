@@ -42,7 +42,7 @@ A [beads](https://github.com/steveyegge/beads) (`bd`) task board for [herdr](htt
 
 ## Keys
 
-Mouse works everywhere; every action also has a key.
+Mouse works everywhere unless herdr's own mouse capture is off (see [Configuration](#configuration)); every action also has a key.
 
 | Key | Action |
 | --- | --- |
@@ -140,6 +140,7 @@ The plugin also exposes its actions in herdr's command palette: **Beads: toggle 
 ## Configuration
 
 - **Keybindings** live in `~/.config/herdr/config.toml` (see above).
+- **Mouse**: the board follows `mouse_capture` under `[ui]` in herdr's `config.toml`. With `mouse_capture = false` it never asks for the mouse, so your terminal keeps clicks, selection and scrolling. The setting is read when the board opens.
 - **Auto-open the dock in new tabs** (off by default): press `A` in the board. The activity bar shows `+auto` while it is on, and a `tab.created` hook then opens the dock in each new tab, docked left and narrowed, without moving your focus out of the tab you are in. Press `A` again to stop. The setting lives in the plugin config directory, so it survives restarts and applies to the next tab with no reload. Only the dock does this: the floating board is a herdr popup, and a session has just one popup, not one per tab.
 - **Live updates** (bd 1.3+, off by default): run `bd config set events-journal true` in a repo and the board keeps itself current. Each change recorded in bd's events journal is applied as it arrives, using the bead state the record carries, so a change made outside the board shows up within a second or two, with no reload. The activity bar shows `+live` while the board is following.
   - **Embedded repos** (bd's default) follow `bd events tail --follow`. **Server-mode repos** get their own `bd serve` on a free loopback port; the board reads and follows events over HTTP and stops it on exit. Changes made from the board still go through the `bd` CLI, so repo hooks keep running.

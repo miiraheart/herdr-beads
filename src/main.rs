@@ -5,6 +5,7 @@ mod app;
 mod app_live;
 mod bd;
 mod form;
+mod herdr;
 mod input;
 mod keys;
 mod model;
@@ -131,12 +132,10 @@ fn main() -> Result<()> {
     };
     enable_raw_mode()?;
     let mut out = io::stdout();
-    execute!(
-        out,
-        EnterAlternateScreen,
-        EnableMouseCapture,
-        SetTitle(pane_title)
-    )?;
+    execute!(out, EnterAlternateScreen, SetTitle(pane_title))?;
+    if herdr::mouse_capture() {
+        execute!(out, EnableMouseCapture)?;
+    }
     let mut terminal = Terminal::new(CrosstermBackend::new(out))?;
 
     let res = run_app(&mut terminal, App::new(mode, scope));
