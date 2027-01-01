@@ -53,6 +53,11 @@ command = ["bash", "scripts/open-board.sh"]
 on = "tab.created"
 command = ["bash", "scripts/auto-dock.sh"]
 
+# After a server restart herdr brings a dock back as a plain shell; reopen it.
+# Needs herdr 0.7.5; older versions skip it.
+[[startup]]
+command = ["bash", "scripts/restore-docks.sh"]
+
 # Close every beads pane so they respawn on the latest build after a rebuild.
 [[actions]]
 id = "redeploy"
