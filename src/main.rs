@@ -2,6 +2,7 @@
 //! bd issues, docked as a side panel or floating as a popup.
 
 mod app;
+mod app_detail;
 mod app_live;
 mod bd;
 mod config;

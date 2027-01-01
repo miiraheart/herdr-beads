@@ -50,12 +50,24 @@ impl Dependency {
 }
 
 #[derive(Debug, Clone, Deserialize, Default)]
+pub struct Comment {
+    #[serde(default)]
+    pub author: String,
+    #[serde(default)]
+    pub text: String,
+    #[serde(default)]
+    pub created_at: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize, Default)]
 pub struct Bead {
     pub id: String,
     #[serde(default)]
     pub title: String,
     #[serde(default)]
     pub description: String,
+    #[serde(default)]
+    pub notes: String,
     #[serde(default = "default_status")]
     pub status: String,
     #[serde(default)]
@@ -83,6 +95,12 @@ pub struct Bead {
     pub dependent_count: u32,
     #[serde(default)]
     pub comment_count: u32,
+    /// Only on beads loaded for the detail pane (see `bd::load_comments`).
+    #[serde(default)]
+    pub comments: Vec<Comment>,
+    /// Why the comments could not be loaded.
+    #[serde(skip)]
+    pub comments_error: Option<String>,
     /// Blocked by another bead, directly or through a parent. Comes from
     /// `bd blocked` on load and from events after that; bd omits it when false.
     #[serde(default)]
@@ -103,6 +121,11 @@ impl Bead {
             Some(o) if !o.is_empty() => o.split('@').next().unwrap_or(o),
             _ => "-",
         }
+    }
+
+    /// Whether `comments` no longer matches the count, so it has to be loaded.
+    pub fn comments_stale(&self) -> bool {
+        self.comments_error.is_none() && self.comments.len() != self.comment_count as usize
     }
 
     pub fn is_closed(&self) -> bool {

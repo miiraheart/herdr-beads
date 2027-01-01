@@ -20,7 +20,7 @@ use std::time::Duration;
 /// The longest any bd call may take before the board gives up on it, so a
 /// hung bd can never hang the board.
 const BD_TIMEOUT: Duration = Duration::from_secs(30);
-use types::Bead;
+use types::{Bead, Comment};
 
 fn resolve_bd() -> String {
     for c in [
@@ -111,6 +111,26 @@ pub fn load(scope: Scope, include_closed: bool) -> Result<Vec<Bead>> {
 pub fn show(scope: Scope, id: &str) -> Result<Option<Bead>> {
     let v = parse_list(&run(scope, &["show", id, "--json"])?)?;
     Ok(v.into_iter().next())
+}
+
+/// Fill in a shown bead's comments. `bd show` only counts them, so they take a
+/// second call, made only when there are some.
+pub fn load_comments(scope: Scope, bead: &mut Bead) {
+    if !bead.comments_stale() {
+        return;
+    }
+    let loaded = run(scope, &["comments", &bead.id, "--json"]).and_then(|s| parse_comments(&s));
+    match loaded {
+        Ok(comments) => {
+            bead.comment_count = comments.len() as u32;
+            bead.comments = comments;
+        }
+        Err(e) => bead.comments_error = Some(e.to_string()),
+    }
+}
+
+fn parse_comments(s: &str) -> Result<Vec<Comment>> {
+    serde_json::from_str(s.trim()).context("parsing bd comments output")
 }
 
 /// Blocked beads and what blocks them, from `bd blocked`. `bd list` does not
@@ -381,6 +401,20 @@ mod tests {
             // In `show`, deps are expanded issues (id/title); either identifies them.
             assert!(d.other_id().is_some() || d.title.is_some());
         }
+    }
+
+    #[test]
+    fn parses_comments_and_notes() {
+        let got = parse_comments(
+            r#"[{"id":"c1","issue_id":"x-1","author":"Sam","text":"one\ntwo","created_at":"2026-01-02T03:04:05Z"}]"#,
+        )
+        .unwrap();
+        assert_eq!(got[0].author, "Sam");
+        assert_eq!(got[0].text, "one\ntwo");
+        assert!(parse_comments("[]").unwrap().is_empty());
+        let b = &parse_list(r#"[{"id":"x-1","notes":"n","comment_count":1}]"#).unwrap()[0];
+        assert_eq!(b.notes, "n");
+        assert!(b.comments_stale());
     }
 
     #[test]

@@ -21,7 +21,9 @@
 
 use super::events::{last_seq, seq_of, truncated_head, Record};
 use super::types::Bead;
-use super::{blocked, command, dolt_mode, load, manifests, mark_blocked, run, serve, show};
+use super::{
+    blocked, command, dolt_mode, load, load_comments, manifests, mark_blocked, run, serve, show,
+};
 use crate::model::Scope;
 use std::collections::HashMap;
 use std::io::{BufRead, BufReader};
@@ -49,7 +51,7 @@ pub enum Signal {
         scope: Scope,
         error: String,
     },
-    /// A bead for the detail pane (`bd show`).
+    /// A bead for the detail pane (`bd show`, plus its comments).
     Detail {
         scope: Scope,
         id: String,
@@ -361,7 +363,10 @@ impl Watcher {
                 (Some(base), Scope::Repo) => serve::show(base, &id),
                 _ => show(scope, &id),
             };
-            let bead = shown.ok().flatten().map(Box::new);
+            let bead = shown.ok().flatten().map(|mut b| {
+                load_comments(scope, &mut b);
+                Box::new(b)
+            });
             sh.send(Signal::Detail { scope, id, bead });
         });
     }

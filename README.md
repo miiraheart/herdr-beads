@@ -34,7 +34,7 @@ A [beads](https://github.com/steveyegge/beads) (`bd`) task board for [herdr](htt
 - **Real edits, straight to `bd`**: claim, close (with a required reason), set priority, add a note (`bd note`) or a comment (`bd comment`), and a full create form.
 - **Rich create form** (`a`): Type, Priority, Title, Description, Assignee, Parent epic, Labels, and a start-in-backlog toggle. Every field `bd create` supports.
 - **Types at a glance**: each row carries a type tag (epic, bug `B`, feature `F`, chore `C`, spike `S`, story `Y`, decision `D`, task), colored so epics stand out.
-- **Detail everywhere** (`d` or `Enter`): description, dependencies, notes, and counts, enriched by `bd show`. It renders below the list in a narrow sidebar, beside it when wide, or as a modal.
+- **Detail everywhere** (`d` or `Enter`): description, notes, dependencies, counts, and every comment with its author and time, from `bd show` and `bd comments`. Long ones scroll. It renders below the list in a narrow sidebar, beside it when wide, or as a modal.
 - **Repo-scoped automatically**: the board reads the `bd` database of the herdr window's project. `S` flips to `--global` if you run a shared-server bd database.
 - **Vim motions**: `hjkl`, `gg` and `G`, `Ctrl`+`d`/`u` and `Ctrl`+`f`/`b` to page, `{` `}` between status groups, `0` `$` for the first and last kanban column, `y` to yank the selected bead id, `/` to filter.
 - **Transparent**: no solid background. Your terminal theme, image, or blur shows through. Selection and the active tab keep an accent for legibility.
@@ -57,6 +57,7 @@ Mouse works everywhere; every action also has a key.
 | `[` `]`, `{` `}` | jump to the previous or next status group |
 | `Enter` | open the detail modal |
 | `d` | toggle the detail pane (side when wide, below when narrow) |
+| `PgDn` / `PgUp` | scroll the detail (mouse wheel too; `Ctrl`+`d` / `Ctrl`+`u` in the modal) |
 | `v` | move mode, then arrows retag the card's status |
 | `c` | claim (sets in_progress and assigns you) |
 | `x` | close (prompts for a reason) |
@@ -122,7 +123,7 @@ The plugin also exposes its actions in herdr's command palette: **Beads: toggle 
 
 ## How it works
 
-- **bd bridge.** Every read (`bd list`, `bd ready`, `bd show`) and write (`bd update --status`, `--claim`, `bd close -r`, `bd priority`, `bd note`, `bd comment`, `bd create`) is a subprocess call built as an argv vector, never a shell string, so titles, notes, and reasons cannot be shell-injected. Writes are local; syncing (`bd dolt push`) stays your deliberate step.
+- **bd bridge.** Every read (`bd list`, `bd ready`, `bd show`, `bd comments`) and write (`bd update --status`, `--claim`, `bd close -r`, `bd priority`, `bd note`, `bd comment`, `bd create`) is a subprocess call built as an argv vector, never a shell string, so titles, notes, and reasons cannot be shell-injected. Writes are local; syncing (`bd dolt push`) stays your deliberate step.
 - **Repo resolution.** herdr runs the pane in the plugin's directory, so the launcher passes the focused pane's working directory and the board runs `bd` there. The board scopes to the project the window is on, with no configuration. It finds the database the way `bd` does (`bd where`), so git worktrees work, including worktrees of a bare repo whose `.beads` lives in the shared git dir. If that directory has no beads, the board says so instead of showing another project's. Opened without a directory, it asks herdr (`HERDR_WORKSPACE_ID` plus `herdr pane list`) and picks from its own workspace's panes only.
 - **Columns are statuses.** The board's groups and columns are `bd`'s statuses (`open`, `in_progress`, `blocked`, `deferred`, `closed`, `pinned`, `hooked`, plus any custom ones). Closed is hidden until you press `C`.
 - **In-process views.** List, Table, and Kanban are three renderers over one selection, kept by bead id, so the selection survives view switches and reloads.

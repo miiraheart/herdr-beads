@@ -23,6 +23,10 @@ pub fn help_lines() -> Vec<(&'static str, &'static str)> {
         ("[ ] { }", "jump to prev / next status group"),
         ("Enter", "open detail"),
         ("d", "toggle detail pane / modal"),
+        (
+            "PgDn / PgUp",
+            "scroll detail (Ctrl+d / Ctrl+u in the popup)",
+        ),
         ("v", "move mode: then h/l retags status"),
         ("c", "claim (in_progress + assign you)"),
         ("x", "close (prompts for reason)"),
@@ -58,7 +62,13 @@ fn hit(r: &Rect, col: u16, row: u16) -> bool {
 }
 
 pub fn handle_mouse(app: &mut App, ev: MouseEvent) {
+    let over_detail = app
+        .detail_scroll
+        .area
+        .is_some_and(|r| hit(&r, ev.column, ev.row));
     match ev.kind {
+        MouseEventKind::ScrollDown if over_detail => app.scroll_detail(1),
+        MouseEventKind::ScrollUp if over_detail => app.scroll_detail(-1),
         MouseEventKind::Down(MouseButton::Left) => {
             for (v, r) in app.hits.tabs.clone() {
                 if hit(&r, ev.column, ev.row) {
@@ -129,6 +139,20 @@ pub fn handle_key(app: &mut App, key: KeyEvent) {
     // which is how Ctrl+C used to claim a bead instead of doing nothing.
     if key.modifiers.contains(KeyModifiers::CONTROL) {
         app.g_pending = false;
+        if app.detail_scroll.popup {
+            let page = app.detail_page();
+            let delta = match key.code {
+                KeyCode::Char('d') => (page / 2).max(1),
+                KeyCode::Char('u') => -(page / 2).max(1),
+                KeyCode::Char('f') => page,
+                KeyCode::Char('b') => -page,
+                _ => 0,
+            };
+            if delta != 0 {
+                app.scroll_detail(delta);
+                return;
+            }
+        }
         match key.code {
             KeyCode::Char('d') => app.nav_vert(app.half_page()),
             KeyCode::Char('u') => app.nav_vert(-app.half_page()),
@@ -194,6 +218,8 @@ pub fn handle_key(app: &mut App, key: KeyEvent) {
                 app.nav_horiz(1);
             }
         }
+        KeyCode::PageDown => app.scroll_detail(app.detail_page()),
+        KeyCode::PageUp => app.scroll_detail(-app.detail_page()),
         KeyCode::Home => app.nav_vert(i32::MIN / 2),
         KeyCode::Char('G') | KeyCode::End => app.nav_vert(i32::MAX / 2),
 

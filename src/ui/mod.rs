@@ -14,6 +14,8 @@ use ratatui::Frame;
 
 pub fn render(f: &mut Frame, app: &mut App) {
     app.hits.clear();
+    app.detail_scroll.area = None;
+    app.detail_scroll.popup = false;
     let area = f.area();
     let rows = Layout::vertical([
         Constraint::Length(1),
