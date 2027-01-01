@@ -41,6 +41,7 @@ pub fn help_lines() -> Vec<(&'static str, &'static str)> {
         ("S", "toggle scope repo ⇄ global"),
         ("C", "toggle showing closed"),
         ("A", "auto-open the dock in new tabs (toggle)"),
+        ("T", "next colour theme (saved for the next board)"),
         ("r", "refresh from bd"),
         ("f", "zoom pane fullscreen (toggle)"),
         ("? ", "this help"),
@@ -165,6 +166,7 @@ pub fn handle_key(app: &mut App, key: KeyEvent) {
             }
         }
         KeyCode::Char('A') => app.toggle_auto_dock(),
+        KeyCode::Char('T') => app.status_msg = crate::ui::theme::cycle(),
         KeyCode::Char('?') => app.show_help = true,
 
         KeyCode::Char('K') | KeyCode::Tab => {

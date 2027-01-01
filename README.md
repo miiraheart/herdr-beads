@@ -74,6 +74,7 @@ Mouse works everywhere; every action also has a key.
 | `S` | scope: repo or global |
 | `C` | show or hide closed |
 | `A` | auto-open the dock in new tabs (toggle) |
+| `T` | next colour theme (saved for the next board) |
 | `r` | refresh from `bd` |
 | `f` | zoom the pane fullscreen (toggle) |
 | `?` | key help overlay |
@@ -154,7 +155,17 @@ The plugin also exposes its actions in herdr's command palette: **Beads: toggle 
   - With an older bd or the journal off, the board loads on open, after its own changes, and on `r`, as before.
 - **Blocked beads**: a bead blocked by another bead, directly or through its parent, shows a red ⛔ before its title, and the detail pane lists what blocks it. It stays in its status column. This comes from `bd blocked` (loaded in the background) and, with live updates on, from the journal.
 - **Scope**: `S` toggles between the window's repo `.beads` and `bd --global`. Global requires a bd shared-server database (`BEADS_DOLT_SHARED_SERVER=1`); without one the board says so and stays on repo scope.
-- **Theme**: Catppuccin Macchiato by default, on a transparent background. For a light terminal, choose `solarized-light`: write the name to a `theme` file in the plugin config directory (`herdr plugin list` shows it, for example `~/.config/herdr/plugins/config/herdr-beads/theme`), or set `HERDR_BEADS_THEME`. The board reads it at start; an unknown name falls back to Macchiato and says so in the status line. Names: `macchiato`, `solarized-light`.
+- **Theme**: Catppuccin Macchiato by default, on a transparent background. Press `T` to step through the themes; the board redraws at once and saves the choice to a `theme` file in the plugin config directory (`herdr plugin list` shows it, for example `~/.config/herdr/plugins/config/herdr-beads/theme`). You can also write the name to that file yourself, or set `HERDR_BEADS_THEME`, which wins over the file (with it set, `T` still switches but does not save). An unknown name falls back to Macchiato and says so in the status line.
+  - Built-in: `macchiato`, `frappe`, `mocha`, `latte` (light), `solarized-light`, `solarized-dark`.
+  - `auto`: asks the terminal for its background colour when the board opens and picks `latte` on a light one, `macchiato` on a dark one. If the terminal does not answer, it uses `macchiato` and says so.
+  - Your own: put a file in a `themes` folder in the plugin config directory. The file name is the theme name, and `T` cycles to it after the built-ins. Start from a built-in and change only what you want:
+    ```text
+    # ~/.config/herdr/plugins/config/herdr-beads/themes/mine
+    inherit = latte
+    red = #d20f39
+    text = #303446
+    ```
+    Colours: `base mantle surface0 surface1 surface2 overlay0 overlay1 text subtext rosewater red maroon peach yellow green teal sky blue lavender mauve flamingo`. A bad line is skipped and reported in the status line.
 
 ## Verify without herdr
 

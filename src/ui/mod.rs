@@ -1,6 +1,8 @@
 //! Top-level compositor: activity bar, body (view + optional detail pane),
 //! status bar, and the modal/overlay layers.
 
+pub mod custom_theme;
+pub mod palettes;
 pub mod theme;
 pub mod widgets;
 
