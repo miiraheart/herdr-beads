@@ -74,6 +74,7 @@ Mouse works everywhere unless herdr's own mouse capture is off (see [Configurati
 | `S` | scope: repo or global |
 | `C` | show or hide closed |
 | `A` | auto-open the dock in new tabs (toggle) |
+| `T` | next colour theme (saved for the next board) |
 | `r` | refresh from `bd` |
 | `f` | zoom the pane fullscreen (toggle) |
 | `?` | key help overlay |
@@ -122,7 +123,7 @@ The plugin also exposes its actions in herdr's command palette: **Beads: toggle 
 ## How it works
 
 - **bd bridge.** Every read (`bd list`, `bd ready`, `bd show`) and write (`bd update --status`, `--claim`, `bd close -r`, `bd priority`, `bd note`, `bd comment`, `bd create`) is a subprocess call built as an argv vector, never a shell string, so titles, notes, and reasons cannot be shell-injected. Writes are local; syncing (`bd dolt push`) stays your deliberate step.
-- **Repo resolution.** herdr runs the pane in the plugin's directory, so the binary asks herdr (`HERDR_WORKSPACE_ID` plus `herdr pane list`) for the focused pane's working directory and runs `bd` there. The board scopes to the project the window is on, with no configuration.
+- **Repo resolution.** herdr runs the pane in the plugin's directory, so the launcher passes the focused pane's working directory and the board runs `bd` there. The board scopes to the project the window is on, with no configuration. It finds the database the way `bd` does (`bd where`), so git worktrees work, including worktrees of a bare repo whose `.beads` lives in the shared git dir. If that directory has no beads, the board says so instead of showing another project's. Opened without a directory, it asks herdr (`HERDR_WORKSPACE_ID` plus `herdr pane list`) and picks from its own workspace's panes only.
 - **Columns are statuses.** The board's groups and columns are `bd`'s statuses (`open`, `in_progress`, `blocked`, `deferred`, `closed`, `pinned`, `hooked`, plus any custom ones). Closed is hidden until you press `C`.
 - **In-process views.** List, Table, and Kanban are three renderers over one selection, kept by bead id, so the selection survives view switches and reloads.
 
@@ -141,6 +142,12 @@ The plugin also exposes its actions in herdr's command palette: **Beads: toggle 
 
 - **Keybindings** live in `~/.config/herdr/config.toml` (see above).
 - **Mouse**: the board follows `mouse_capture` under `[ui]` in herdr's `config.toml`. With `mouse_capture = false` it never asks for the mouse, so your terminal keeps clicks, selection and scrolling. The setting is read when the board opens.
+- **Settings file**: `config.toml` in the plugin config directory (`herdr plugin config-dir herdr-beads` prints the path). The board reads it on start. If the file has an error, the board uses the defaults, the activity bar shows `config.toml error`, and the status line shows the error with its line number.
+  - `list_indent` (`0` to `8`, default `0`): in the List view, put each child bead directly under its parent and indent it this many columns per nesting level, up to 4 levels. Kanban and Table keep their own order. `0` sorts the flat list by priority, as before. A bead whose parent has a different status shows at the left margin.
+
+    ```toml
+    list_indent = 2
+    ```
 - **Auto-open the dock in new tabs** (off by default): press `A` in the board. The activity bar shows `+auto` while it is on, and a `tab.created` hook then opens the dock in each new tab, docked left and narrowed, without moving your focus out of the tab you are in. Press `A` again to stop. The setting lives in the plugin config directory, so it survives restarts and applies to the next tab with no reload. Only the dock does this: the floating board is a herdr popup, and a session has just one popup, not one per tab.
 - **Live updates** (bd 1.3+, off by default): run `bd config set events-journal true` in a repo and the board keeps itself current. Each change recorded in bd's events journal is applied as it arrives, using the bead state the record carries, so a change made outside the board shows up within a second or two, with no reload. The activity bar shows `+live` while the board is following.
   - **Embedded repos** (bd's default) follow `bd events tail --follow`. **Server-mode repos** get their own `bd serve` on a free loopback port; the board reads and follows events over HTTP and stops it on exit. Changes made from the board still go through the `bd` CLI, so repo hooks keep running.
@@ -149,7 +156,17 @@ The plugin also exposes its actions in herdr's command palette: **Beads: toggle 
   - With an older bd or the journal off, the board loads on open, after its own changes, and on `r`, as before.
 - **Blocked beads**: a bead blocked by another bead, directly or through its parent, shows a red ⛔ before its title, and the detail pane lists what blocks it. It stays in its status column. This comes from `bd blocked` (loaded in the background) and, with live updates on, from the journal.
 - **Scope**: `S` toggles between the window's repo `.beads` and `bd --global`. Global requires a bd shared-server database (`BEADS_DOLT_SHARED_SERVER=1`); without one the board says so and stays on repo scope.
-- **Theme**: a fixed Catppuccin-Macchiato accent palette on a transparent background, so it blends with any terminal theme.
+- **Theme**: Catppuccin Macchiato by default, on a transparent background. Press `T` to step through the themes; the board redraws at once and saves the choice to a `theme` file in the plugin config directory (`herdr plugin list` shows it, for example `~/.config/herdr/plugins/config/herdr-beads/theme`). You can also write the name to that file yourself, or set `HERDR_BEADS_THEME`, which wins over the file (with it set, `T` still switches but does not save). An unknown name falls back to Macchiato and says so in the status line.
+  - Built-in: `macchiato`, `frappe`, `mocha`, `latte` (light), `solarized-light`, `solarized-dark`.
+  - `auto`: asks the terminal for its background colour when the board opens and picks `latte` on a light one, `macchiato` on a dark one. If the terminal does not answer, it uses `macchiato` and says so.
+  - Your own: put a file in a `themes` folder in the plugin config directory. The file name is the theme name, and `T` cycles to it after the built-ins. Start from a built-in and change only what you want:
+    ```text
+    # ~/.config/herdr/plugins/config/herdr-beads/themes/mine
+    inherit = latte
+    red = #d20f39
+    text = #303446
+    ```
+    Colours: `base mantle surface0 surface1 surface2 overlay0 overlay1 text subtext rosewater red maroon peach yellow green teal sky blue lavender mauve flamingo`. A bad line is skipped and reported in the status line.
 
 ## Verify without herdr
 
