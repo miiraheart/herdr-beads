@@ -42,7 +42,7 @@ A [beads](https://github.com/steveyegge/beads) (`bd`) task board for [herdr](htt
 
 ## Keys
 
-Mouse works everywhere; every action also has a key.
+Mouse works everywhere unless herdr's own mouse capture is off (see [Configuration](#configuration)); every action also has a key.
 
 | Key | Action |
 | --- | --- |
@@ -142,6 +142,7 @@ The plugin also exposes its actions in herdr's command palette: **Beads: toggle 
 ## Configuration
 
 - **Keybindings** live in `~/.config/herdr/config.toml` (see above).
+- **Mouse**: the board follows `mouse_capture` under `[ui]` in herdr's `config.toml`. With `mouse_capture = false` it never asks for the mouse, so your terminal keeps clicks, selection and scrolling. The setting is read when the board opens.
 - **Settings file**: `config.toml` in the plugin config directory (`herdr plugin config-dir herdr-beads` prints the path). The board reads it on start. If the file has an error, the board uses the defaults, the activity bar shows `config.toml error`, and the status line shows the error with its line number.
   - `list_indent` (`0` to `8`, default `0`): in the List view, put each child bead directly under its parent and indent it this many columns per nesting level, up to 4 levels. Kanban and Table keep their own order. `0` sorts the flat list by priority, as before. A bead whose parent has a different status shows at the left margin.
 
