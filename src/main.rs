@@ -139,7 +139,7 @@ fn main() -> Result<()> {
     let (mode, scope, selftest) = parse_args();
 
     apply_working_dir();
-    let unknown_theme = ui::theme::init();
+    let theme_msg = ui::theme::init();
 
     if selftest {
         return selftest::run(scope);
@@ -162,8 +162,8 @@ fn main() -> Result<()> {
 
     let mut app = App::new(mode, scope);
     app.apply_config(Config::load());
-    if let Some(name) = unknown_theme {
-        app.status_msg = format!("unknown theme {name:?}; using macchiato");
+    if let Some(msg) = theme_msg {
+        app.status_msg = msg;
     }
     let res = run_app(&mut terminal, app);
 

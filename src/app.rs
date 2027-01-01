@@ -814,9 +814,7 @@ impl App {
         self.refresh_detail();
     }
 
-    /// The opt-in marker the tab.created hook looks for. herdr hands every
-    /// plugin command its own config directory, and that is the only place a
-    /// plugin may keep user-editable settings.
+    /// The opt-in marker the tab.created hook looks for.
     fn auto_dock_marker() -> Option<std::path::PathBuf> {
         crate::config::plugin_config_dir().map(|d| d.join("auto-dock"))
     }
