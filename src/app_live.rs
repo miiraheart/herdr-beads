@@ -30,6 +30,7 @@ impl App {
             self.status_msg = self.count_msg();
         }
         self.reselect_near(pos);
+        self.refresh_detail();
     }
 
     /// Take a full reload made in the background, then re-apply the records
@@ -105,16 +106,19 @@ impl App {
     }
 
     /// Bring cached `bd show` beads in line with the board after a reload,
-    /// keeping their expanded dependencies; drop the ones no longer there.
+    /// keeping their expanded dependencies and comments; drop the ones no longer there.
     fn refresh_cache(&mut self) {
         let beads = &self.beads;
         self.detail_cache.retain(|id, cached| {
             let Some(b) = beads.iter().find(|b| &b.id == id) else {
                 return false;
             };
-            let deps = std::mem::take(&mut cached.dependencies);
-            *cached = b.clone();
-            cached.dependencies = deps;
+            *cached = Bead {
+                dependencies: std::mem::take(&mut cached.dependencies),
+                comments: std::mem::take(&mut cached.comments),
+                comments_error: cached.comments_error.take(),
+                ..b.clone()
+            };
             true
         });
     }

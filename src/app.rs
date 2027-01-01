@@ -1,6 +1,7 @@
 //! Central application state and all board logic (bd-backed). Rendering lives
 //! in `ui`/`views`; this module owns state, navigation, and mutations.
 
+use crate::app_detail::DetailScroll;
 use crate::bd;
 use crate::bd::events::Record;
 use crate::bd::types::Bead;
@@ -44,6 +45,7 @@ pub struct App {
     pub show_detail: bool,
     pub detail_modal: bool,
     pub detail_cache: HashMap<String, Bead>,
+    pub detail_scroll: DetailScroll,
     pub input: Option<Input>,
     pub create_form: Option<CreateForm>,
     pub show_help: bool,
@@ -90,6 +92,7 @@ impl App {
             show_detail: mode == Mode::Popup,
             detail_modal: false,
             detail_cache: HashMap::new(),
+            detail_scroll: DetailScroll::default(),
             input: None,
             create_form: None,
             show_help: false,
@@ -321,13 +324,16 @@ impl App {
     }
 
     /// Ask for the selected bead's `bd show` when the detail pane needs it;
-    /// it loads in the background and lands in `detail_cache`.
+    /// it loads in the background and lands in `detail_cache`. A cached bead
+    /// is asked for again when it got comments since.
     pub(crate) fn refresh_detail(&mut self) {
         if !(self.show_detail || self.detail_modal) {
             return;
         }
         if let Some(id) = self.selected.clone() {
-            if !self.detail_cache.contains_key(&id) && self.detail_loading.insert(id.clone()) {
+            let cached = self.detail_cache.get(&id);
+            let fresh = cached.is_some_and(|b| !b.comments_stale());
+            if !fresh && self.detail_loading.insert(id.clone()) {
                 self.detail_wanted = Some(id);
             }
         }

@@ -107,6 +107,8 @@ fn merge(b: &mut Bead, rec: &Record, replay: bool) -> bool {
         b.dependency_count = old.dependency_count;
         b.dependent_count = old.dependent_count;
         b.comment_count = old.comment_count;
+        b.comments = old.comments;
+        b.comments_error = old.comments_error;
         // Records do not carry the parent; it changes through parent-child deps.
         b.parent = old.parent;
         if b.is_blocked {
