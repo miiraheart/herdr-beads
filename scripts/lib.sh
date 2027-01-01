@@ -89,17 +89,13 @@ for p in (d.get("result") or {}).get("panes") or []:
 ' 2>/dev/null || true
 }
 
-# Split the dock off pane $1, dock it on the LEFT edge, narrow it to a sidebar.
-# $2 is a cwd hint for the board, $3 is "focus" or "nofocus".
-#
-# herdr's `pane split` only goes right/down, so the new pane is swapped left
-# until it reaches the edge. Every step targets the dock by id rather than the
-# focused pane, so this works whether or not the dock took focus.
-open_dock_at() {
+# Split a dock off pane $1 and print its pane_id. $2 is a cwd hint for the
+# board, $3 is "focus" or "nofocus".
+split_dock() {
   local target="$1" cwd="$2" focus_flag="--focus"
   [ "${3:-focus}" = "nofocus" ] && focus_flag="--no-focus"
 
-  local out dock
+  local out
   out="$("$HERDR_BIN" plugin pane open \
     --plugin herdr-beads \
     --entrypoint dock \
@@ -109,7 +105,7 @@ open_dock_at() {
     ${cwd:+--env "HERDR_BEADS_CWD=$cwd"} \
     "$focus_flag" 2>/dev/null)"
 
-  dock="$(printf '%s' "$out" | python3 -c '
+  printf '%s' "$out" | python3 -c '
 import json, sys
 try:
     d = json.load(sys.stdin)
@@ -132,7 +128,18 @@ def find(o):
 p = find(d)
 if p:
     print(p)
-' 2>/dev/null || true)"
+' 2>/dev/null || true
+}
+
+# Split the dock off pane $1, dock it on the LEFT edge, narrow it to a sidebar.
+# Takes the same arguments as split_dock.
+#
+# herdr's `pane split` only goes right/down, so the new pane is swapped left
+# until it reaches the edge. Every step targets the dock by id rather than the
+# focused pane, so this works whether or not the dock took focus.
+open_dock_at() {
+  local dock
+  dock="$(split_dock "$@")"
   [ -n "$dock" ] || return 0
 
   for _ in 1 2 3 4 5 6; do
@@ -157,4 +164,83 @@ for t in (d.get("result") or {}).get("tabs") or []:
         print(t["tab_id"])
         break
 ' 2>/dev/null || true
+}
+
+# What runs in pane $1: "shell <seconds the shell has run>" for a shell sitting
+# at its prompt, "busy <seconds>" while it runs something else, and nothing for
+# a pane that was not started as a shell.
+pane_shell_state() {
+  local info name pid alone age
+  info="$("$HERDR_BIN" pane process-info --pane "$1" 2>/dev/null | python3 -c '
+import json, sys
+try:
+    i = json.load(sys.stdin)["result"]["process_info"]
+except Exception:
+    sys.exit(0)
+pid = i.get("shell_pid")
+if pid:
+    procs = i.get("foreground_processes") or []
+    print(pid, int([p.get("pid") for p in procs] == [pid]))
+' 2>/dev/null || true)"
+  read -r pid alone <<<"$info"
+  [ -n "${pid:-}" ] || return 0
+
+  read -r age name <<<"$(ps -o etime= -o comm= -p "$pid" 2>/dev/null)"
+  name="${name##*/}"
+  case "${name#-}" in
+    sh | bash | zsh | fish | dash | ksh | mksh | tcsh | csh | nu | elvish) ;;
+    *) return 0 ;;
+  esac
+  # etime is [[dd-]hh:]mm:ss.
+  age="$(printf '%s' "$age" | awk -F'[-:]' '{ s = $NF + 60 * $(NF-1)
+    if (NF > 2) s += 3600 * $(NF-2)
+    if (NF > 3) s += 86400 * $(NF-3)
+    print s }')"
+  if [ "$alone" = 1 ]; then echo "shell $age"; else echo "busy $age"; fi
+}
+
+# Panes herdr labels "Beads" that do not run the dock, as
+# "<pane_id> <cwd>".
+dockless_beads_panes() {
+  "$HERDR_BIN" pane list 2>/dev/null | python3 -c '
+import json, sys
+try:
+    d = json.load(sys.stdin)
+except Exception:
+    sys.exit(0)
+panes = (d.get("result") or {}).get("panes") or []
+for p in panes:
+    if p.get("label") == "Beads" and "herdr-beads" not in (p.get("terminal_title") or ""):
+        print(p["pane_id"], p.get("cwd") or "")
+' 2>/dev/null || true
+}
+
+# The pane that has the focus within the tab of pane $1, which may be a
+# background tab.
+tab_focus() {
+  "$HERDR_BIN" pane layout --pane "$1" 2>/dev/null | python3 -c '
+import json, sys
+try:
+    print(json.load(sys.stdin)["result"]["layout"].get("focused_pane_id") or "")
+except Exception:
+    pass
+' 2>/dev/null || true
+}
+
+# Give pane $1 the focus within its tab. herdr only moves focus from a pane to
+# its neighbour, so find a neighbour that leads to it.
+focus_pane() {
+  local pair near
+  for pair in left:right right:left up:down down:up; do
+    [ "$(tab_focus "$1")" = "$1" ] && return 0
+    near="$("$HERDR_BIN" pane neighbor --direction "${pair%:*}" --pane "$1" 2>/dev/null | python3 -c '
+import json, sys
+try:
+    print(json.load(sys.stdin)["result"]["neighbor"].get("neighbor_pane_id") or "")
+except Exception:
+    pass
+' 2>/dev/null || true)"
+    [ -n "$near" ] || continue
+    "$HERDR_BIN" pane focus --direction "${pair#*:}" --pane "$near" >/dev/null 2>&1
+  done
 }
