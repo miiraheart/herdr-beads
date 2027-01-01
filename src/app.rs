@@ -167,9 +167,9 @@ impl App {
     }
 
     /// Visible beads in a status with their nesting depth, sorted by priority
-    /// then most-recent. With `list_indent` above 0, each bead follows its
-    /// parent, and a bead whose parent is not in this group starts at depth 0.
-    /// With 0, every bead is at depth 0.
+    /// then most-recent. In the List view with `list_indent` above 0, each bead
+    /// follows its parent, and a bead whose parent is not in this group starts
+    /// at depth 0. Otherwise every bead is at depth 0.
     pub fn tree_in(&self, status: &str) -> Vec<(String, usize)> {
         let mut v: Vec<&Bead> = self
             .beads
@@ -181,7 +181,7 @@ impl App {
                 .cmp(&b.priority)
                 .then_with(|| b.updated_at.cmp(&a.updated_at))
         });
-        if self.list_indent == 0 {
+        if self.list_indent == 0 || self.view != View::List {
             return v.into_iter().map(|b| (b.id.clone(), 0)).collect();
         }
         let in_group: HashSet<&str> = v.iter().map(|b| b.id.as_str()).collect();
@@ -938,6 +938,21 @@ mod tree_tests {
             ]
         );
         assert_eq!(app.ids_in("open").len(), 9);
+    }
+
+    #[test]
+    fn kanban_stays_in_priority_order() {
+        let mut app = App::new(Mode::Dock, Scope::Repo);
+        app.list_indent = 2;
+        app.beads = vec![
+            bead("child", 0, Some("epic")),
+            bead("epic", 2, None),
+            bead("loose", 1, None),
+        ];
+        app.view = View::List;
+        assert_eq!(app.ids_in("open"), ["loose", "epic", "child"]);
+        app.view = View::Kanban;
+        assert_eq!(app.ids_in("open"), ["child", "loose", "epic"]);
     }
 
     #[test]

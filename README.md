@@ -141,7 +141,7 @@ The plugin also exposes its actions in herdr's command palette: **Beads: toggle 
 
 - **Keybindings** live in `~/.config/herdr/config.toml` (see above).
 - **Settings file**: `config.toml` in the plugin config directory (`herdr plugin config-dir herdr-beads` prints the path). The board reads it on start. If the file has an error, the board uses the defaults, the activity bar shows `config.toml error`, and the status line shows the error with its line number.
-  - `list_indent` (`0` to `8`, default `0`): in the List view, put each child bead directly under its parent and indent it this many columns per nesting level, up to 4 levels. Kanban cards follow the same order without the indent. `0` sorts the flat list by priority, as before. A bead whose parent has a different status shows at the left margin.
+  - `list_indent` (`0` to `8`, default `0`): in the List view, put each child bead directly under its parent and indent it this many columns per nesting level, up to 4 levels. Kanban and Table keep their own order. `0` sorts the flat list by priority, as before. A bead whose parent has a different status shows at the left margin.
 
     ```toml
     list_indent = 2
